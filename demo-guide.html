@@ -64,12 +64,12 @@ a{color:inherit}.page{width:min(1140px,calc(100% - 24px));margin:0 auto;padding:
 const CONFIG = {
   "systemName": "DPRO デイサービス LINE",
   "pageTitle": "DPRO デイサービス LINE｜公開操作デモ・画面一覧",
-  "heroCopy": "ご家族からのLINE連絡・利用予定を、スタッフiPadの今日の業務・送迎、施設管理PCまで直結させる流れを、実在する4画面で確認できます。",
+  "heroCopy": "家族連絡から利用予定・日常確認・送迎・緊急連絡の模擬操作まで、架空データで体験できます。",
   "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-daycare.html",
-  "primaryDemoUrl": "index.html?phone=090-9999-1111&user_number=DAY-DEMO-001",
-  "notice": "公開デモでは実在する利用者名、家族名、電話番号、健康情報、送迎情報などを入力せず、必ず架空の情報を使用してください。医療判断、正式な介護記録、介護請求には使用しません。",
-  "screenIntro": "01の家族LINE連絡・利用予定から始め、02→03→04→05の順に進むと、家族連絡が現場と管理へ反映される流れを確認できます。",
-  "journeyIntro": "「家族連絡が現場へ伝わらず、利用予定や送迎へ反映漏れする」課題を、家族→現場→管理の順で確認します。",
+  "primaryDemoUrl": "owner-demo.html?view=dashboard",
+  "notice": "公開DEMOは本番API・DB・LINEと分離した模擬操作です。実在する利用者・家族の情報や健康情報は入力しないでください。管理コード1234。実際の通知・自動段階配信・介護記録・請求なし。再読み込みで初期化。",
+  "screenIntro": "同じタブ内の画面切替で家族連絡と施設管理が連動します。",
+  "journeyIntro": "家族連絡→利用者カード→スタッフ現場→管理・緊急連絡の模擬体験。",
   "adminCode": "1234",
   "quickInfo": [
     {
@@ -78,27 +78,27 @@ const CONFIG = {
     },
     {
       "label": "DEMO INFO",
-      "text": "電話 090-9999-1111 / DAY-DEMO-001｜管理コード 1234"
+      "text": "管理コード1234／メール登録不要"
     },
     {
       "label": "SCREEN STRUCTURE",
-      "text": "4実画面で5ステップ（04–05は同じOwner PC）"
+      "text": "15業務画面・6つの入口（模擬）"
     }
   ],
   "screens": [
     {
       "step": "01 / PRIMARY EXPERIENCE",
       "title": "ご家族｜LINE連絡・利用予定",
-      "description": "お休み、利用日変更、送迎時間、持ち物、施設への連絡を家族向け画面から確認・送信します。",
+      "description": "お休み、利用日変更、送迎時間、持ち物、施設への連絡を家族向け画面から模擬登録します。",
       "tags": [
         "お休み連絡",
         "利用日変更",
         "送迎・施設連絡"
       ],
-      "note": "<b>デモ情報付き：<\/b>090-9999-1111 / DAY-DEMO-001 を付けて開きます。実在する健康・送迎情報は入力しないでください。",
-      "url": "index.html?phone=090-9999-1111&user_number=DAY-DEMO-001",
+      "note": "架空データ専用・管理コード1234。実認証・LINE送信なし。",
+      "url": "owner-demo.html?view=family",
       "cta": "家族LINE連絡を開く",
-      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-daycare.html#features"
+      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-daycare.html"
     },
     {
       "step": "02 / FAMILY CONFIRMATION",
@@ -109,24 +109,24 @@ const CONFIG = {
         "送迎予定",
         "連絡履歴"
       ],
-      "note": "<b>本人確認済みデモ：<\/b>同じデモ電話番号・利用者番号を付けて直接開きます。",
-      "url": "member.html?phone=090-9999-1111&user_number=DAY-DEMO-001",
+      "note": "架空データ専用・管理コード1234。実認証・LINE送信なし。",
+      "url": "owner-demo.html?view=member",
       "cta": "利用者カードを開く",
-      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-daycare.html#features"
+      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-daycare.html"
     },
     {
       "step": "03 / STAFF IPAD",
       "title": "スタッフiPad｜今日の業務・送迎",
-      "description": "利用予定、来所、利用中、帰宅準備、送迎出発、帰宅完了と、家族連絡ありを現場で確認します。",
+      "description": "利用予定、来所、利用中、帰宅準備、送迎出発、帰宅完了と、家族連絡ありを模擬確認します。",
       "tags": [
         "今日の利用者",
         "家族連絡あり",
         "送迎・利用状況"
       ],
-      "note": "<b>デモ管理コード：<\/b>1234。スタッフ名は必ず架空の名前を入力してください。",
-      "url": "owner-ipad.html",
+      "note": "架空データ専用・管理コード1234。実認証・LINE送信なし。",
+      "url": "owner-demo.html?view=staff",
       "cta": "スタッフiPadを開く",
-      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-daycare.html#features"
+      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-daycare.html"
     },
     {
       "step": "04 / OWNER DASHBOARD",
@@ -137,24 +137,38 @@ const CONFIG = {
         "家族からの連絡",
         "利用予定"
       ],
-      "note": "<b>デモ管理コード：<\/b>1234。家族連絡が管理側へ集約される状態を確認します。",
-      "url": "owner.html",
+      "note": "架空データ専用・管理コード1234。実認証・LINE送信なし。",
+      "url": "owner-demo.html?view=dashboard",
       "cta": "施設管理PCを開く",
-      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-daycare.html#features"
+      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-daycare.html"
     },
     {
       "step": "05 / SAME OWNER PC",
-      "title": "同じOwner PC｜利用者・家族検索／予定登録",
-      "description": "同じ管理画面で、利用者・家族検索、利用予定登録、家族連絡文面まで続けて確認します。",
+      "title": "利用者・家族台帳（同一DEMO）",
+      "description": "利用者・複数家族・連絡優先順位・利用履歴を架空データで確認します。",
       "tags": [
         "利用者・家族検索",
         "利用予定登録",
         "家族連絡文面"
       ],
-      "note": "<b>SAME SCREEN：<\/b>04と同じ owner.html です。管理業務を別画面として新設せず、実在する同一画面内で確認します。",
-      "url": "owner.html",
+      "note": "架空データ専用・管理コード1234。実認証・LINE送信なし。",
+      "url": "owner-demo.html?view=users",
       "cta": "検索・予定登録を見る",
-      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-daycare.html#features"
+      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-daycare.html"
+    },
+    {
+      "step": "06 / EMERGENCY",
+      "title": "緊急・一斉連絡（模擬）",
+      "description": "対象確認、送信・再送の模擬、次順位切替、家族の確認を体験します。実送信・自動配信なし。",
+      "tags": [
+        "緊急連絡",
+        "未確認",
+        "次順位"
+      ],
+      "note": "実際の通知を送信しません。",
+      "url": "owner-demo.html?view=broadcasts",
+      "cta": "緊急連絡DEMOを開く",
+      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-daycare.html"
     }
   ],
   "journey": [
@@ -178,6 +192,10 @@ const CONFIG = {
       "step": "05",
       "text": "検索・予定登録・連絡文面を確認",
       "sameScreen": true
+    },
+    {
+      "step": "06",
+      "text": "緊急連絡・次順位を模擬確認"
     }
   ]
 };

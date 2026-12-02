@@ -1650,7 +1650,7 @@ td strong{font-size:14px}
 }
 
 </style>
-</head>
+<style id="daycare-owner-r1-css">#dcBack[hidden]{display:none!important}.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metric[role=button]{cursor:pointer;display:flex;flex-direction:column;gap:5px;min-height:100px;overflow-wrap:anywhere}.metric[role=button]:focus-visible{outline:3px solid #36a87e}.metric strong{line-height:1.2}.dc-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.dc-calendar.day{grid-template-columns:1fr}.dc-date{display:flex;flex-direction:column;gap:3px;min-height:74px;padding:7px;border:1px solid #d4dfd7;background:white;border-radius:8px;color:#17352c;overflow-wrap:anywhere;cursor:pointer}.dc-date.selected,[data-dc-mode][aria-pressed=true]{background:#e2f3e9;border-color:#278d64}.dc-row{padding:10px;border-bottom:1px solid #dbe5df}.dc-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.dc-tools input{max-width:180px}.dc-guide{display:block;margin-top:10px;color:white;padding:10px;text-decoration:underline}.dc-mobile-guide{display:none}@media(max-width:960px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dc-calendar.week{grid-template-columns:1fr}.dc-date{padding:4px 1px;min-height:58px;font-size:12px}.dc-mobile-guide{display:inline-flex}}@media(min-width:961px){.sidebar{display:flex;flex-direction:column}.side-footer{margin-top:auto}}</style></head>
 
 <body class="dayservice-operation-demo-page">
 <section class="dayservice-operation-demo-banner" aria-label="公開操作デモの案内">
@@ -1743,7 +1743,7 @@ td strong{font-size:14px}
           <span class="nav-icon">🔍</span>
           利用者・家族台帳
         </button>
-        <button type="button" data-nav="schedule">
+        <button type="button" data-nav="calendar">利用予定カレンダー</button><button type="button" data-nav="schedule">
           <span class="nav-icon">📅</span>
           利用予定を登録
         </button>
@@ -1768,7 +1768,7 @@ td strong{font-size:14px}
         <button class="btn btn-secondary btn-wide" id="logoutButton" type="button">
           ログアウト
         </button>
-      </div>
+      <a class="dc-guide" href="guide-center.html?from=owner">操作ガイド</a></div>
     </aside>
 
     <main class="main">
@@ -1780,7 +1780,7 @@ td strong{font-size:14px}
           </p>
         </div>
 
-        <div class="topbar-actions">
+        <div class="topbar-actions"><button class="btn btn-secondary" data-nav="dashboard" id="dcBack" type="button" hidden>ダッシュボードに戻る</button><button class="btn btn-secondary" data-nav="calendar" type="button">利用予定カレンダー</button><a class="btn btn-secondary dc-mobile-guide" href="guide-center.html?from=owner">操作ガイド</a>
           <button class="btn btn-secondary" id="refreshAllButton" type="button">
             最新情報に更新
           </button>
@@ -1882,7 +1882,7 @@ td strong{font-size:14px}
           </div>
         </section>
 
-        <section class="page-section" id="section-today" data-section="today">
+        <section class="page-section" id="section-calendar" data-section="calendar"><div class="section-head"><div><h2>利用予定カレンダー</h2><p>既存の日別利用者APIを読み取ります。月・週の全件数は必要時に取得してください。</p></div></div><div class="card"><div class="dc-tools"><button type="button" class="btn btn-secondary" data-dc-mode="month">月表示</button><button type="button" class="btn btn-secondary" data-dc-mode="week">週表示</button><button type="button" class="btn btn-secondary" data-dc-mode="day">日表示</button><button type="button" class="btn btn-secondary" data-dc-move="-1">前へ</button><button type="button" class="btn btn-secondary" data-dc-move="1">次へ</button><button type="button" class="btn btn-secondary" data-dc-move="0">今日</button><input class="input" id="dcAnchor" type="date" aria-label="基準日"><button type="button" class="btn btn-primary" id="dcFetchRange">表示期間の件数を取得</button></div><p id="dcFetchStatus" role="status"></p><h3 id="dcCalTitle"></h3><div id="dcCalendarGrid"></div><h3>選択日の利用者</h3><div id="dcDayDetail"></div><button class="btn btn-primary" type="button" id="dcOpenDay">選択日の利用状況を開く</button></div></section><section class="page-section" id="section-today" data-section="today">
           <div class="section-head">
             <div>
               <p class="section-kicker">利用状況</p>
@@ -2608,6 +2608,7 @@ td strong{font-size:14px}
       };
 
       const sectionMeta = {
+        calendar:{title:"利用予定カレンダー",subtitle:"月・週・日で利用予定を確認します。"},
         dashboard: {
           title: "今日の状況",
           subtitle: "今日やることと家族連絡を確認します。",
@@ -3058,6 +3059,8 @@ td strong{font-size:14px}
 
         if (name === "dashboard") loadDashboard().catch(showError);
         if (name === "today") loadDay().catch(showError);
+        dcEl("dcBack").hidden=name==="dashboard";
+        if(name==="calendar")dcOpen();
         if (name === "requests") renderFullRequests();
         if (name === "broadcasts") loadBroadcastSection().catch(showError);
       }
@@ -4856,10 +4859,24 @@ td strong{font-size:14px}
         }
       }
 
+            // DAYCARE R1: read-only calendar; retain all existing authentication and mutation handlers.
+      const dcCal = {mode:'month',date:'',rows:new Map(),busy:false,epoch:0};
+      const dcEl=id=>document.getElementById(id);
+      const dcOff=(d,n)=>{const t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+      function dcDates(){const d=dcCal.date||today();const [y,m]=d.split('-').map(Number);if(dcCal.mode==='day')return [d];if(dcCal.mode==='week'){const start=dcOff(d,-new Date(d+'T12:00:00Z').getUTCDay());return Array.from({length:7},(_,i)=>dcOff(start,i))}const start=`${y}-${String(m).padStart(2,'0')}-01`;return Array.from({length:new Date(Date.UTC(y,m,0)).getUTCDate()},(_,i)=>dcOff(start,i))}
+      function dcRender(){const d=dcCal.date||today(),dates=dcDates(),grid=dcEl('dcCalendarGrid');dcEl('dcAnchor').value=d;dcEl('dcCalTitle').textContent=dcCal.mode==='month'?d.slice(0,7):dates[0]+' ～ '+dates.at(-1);document.querySelectorAll('[data-dc-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dcMode===dcCal.mode)));grid.className='dc-calendar '+dcCal.mode;const blanks=dcCal.mode==='month'?'<span></span>'.repeat(new Date(dates[0]+'T12:00:00Z').getUTCDay()):'';grid.innerHTML=blanks+dates.map(k=>{const rows=dcCal.rows.get(k),label=rows===undefined?'未取得':rows===null?'取得失敗':rows.length+'件';return `<button type="button" class="dc-date ${k===d?'selected':''}" data-dc-date="${k}"><b>${k.slice(5)}</b><small>${label}</small>${dcCal.mode!=='month'&&Array.isArray(rows)?rows.map(r=>`<small>${escapeHtml(r.user?.full_name||'名称未設定')} ${escapeHtml(formatTime(r.transport?.pickup_planned_at))}</small>`).join(''):''}</button>`}).join('');const rows=dcCal.rows.get(d);dcEl('dcDayDetail').innerHTML=Array.isArray(rows)?(rows.map(r=>`<div class="dc-row"><b>${escapeHtml(r.user?.full_name||'名称未設定')}</b>　${escapeHtml(CONFIG.utils.statusLabel(r.schedule?.status))}　迎え ${escapeHtml(formatTime(r.transport?.pickup_planned_at))} ／ 送り ${escapeHtml(formatTime(r.transport?.dropoff_planned_at))}</div>`).join('')||'利用予定なし'):rows===null?'取得失敗。再取得してください。':'未取得。日付を選択してください。';dcEl('dcFetchRange').disabled=dcCal.busy;dcEl('dcFetchStatus').textContent=dcCal.busy?'取得中…':'日別APIの取得済み件数のみ表示します。未取得は0件ではありません。';}
+      async function dcRead(d,epoch){try{const result=await CONFIG.API.adminGet('adminDay',{date:d});if(result?.ok===false||!Array.isArray(result?.users))throw Error('日別利用者データなし');if(epoch===dcCal.epoch)dcCal.rows.set(d,result.users.filter(r=>r.schedule?.status!=='cancelled'))}catch(e){if(epoch===dcCal.epoch)dcCal.rows.set(d,null)}}
+      async function dcFetch(dates){if(dcCal.busy)return;dcCal.busy=true;const epoch=dcCal.epoch;dcRender();for(let i=0;i<dates.length;i+=3){if(epoch!==dcCal.epoch)break;await Promise.all(dates.slice(i,i+3).map(d=>dcRead(d,epoch)));dcRender()}dcCal.busy=false;dcRender()}
+      function dcOpen(){dcCal.date=els.todayDate.value||today();dcCal.epoch++;dcCal.rows.clear();dcRender();if(!dcCal.busy)dcFetch([dcCal.date])}
+      function dcBind(){const panel=dcEl('section-calendar');panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.dcMode){dcCal.mode=b.dataset.dcMode;dcRender()}else if(b.dataset.dcDate){dcCal.date=b.dataset.dcDate;dcRender();dcFetch([dcCal.date])}else if(b.dataset.dcMove!==undefined){const n=Number(b.dataset.dcMove);if(!n)dcCal.date=today();else if(dcCal.mode==='month'){const [y,m]=dcCal.date.split('-').map(Number);dcCal.date=new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,10)}else dcCal.date=dcOff(dcCal.date,n*(dcCal.mode==='week'?7:1));dcRender()}else if(b.id==='dcFetchRange')dcFetch(dcDates());else if(b.id==='dcOpenDay'){els.todayDate.value=dcCal.date;els.todayStatusFilter.value='';els.todayFilterInput.value='';updateDateLabels();openSection('today')}});dcEl('dcAnchor').addEventListener('change',e=>{if(e.target.value){dcCal.date=e.target.value;dcRender();dcFetch([dcCal.date])}});
+       const targets=[['metricScheduled','today',''],['metricArrived','today','arrived'],['metricInService','today','in_service'],['metricAbsent','today','absent'],['metricRequests','requests',''],['metricTasks','dashboard',''],['metricNotes','today','']];for(const [id,target,status] of targets){const card=dcEl(id).closest('.metric');card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',card.innerText.replace(/\s+/g,' ')+' 詳細を開く');const open=()=>{if(target==='today'){els.todayDate.value=els.dashboardDate.value||today();els.todayStatusFilter.value=status;els.todayFilterInput.value='';updateDateLabels()}if(id==='metricTasks'){dcEl('dashboardTaskList').scrollIntoView({block:'start'});return}openSection(target)};card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})}
+      }
+
+      dcBind();
       initialize().catch(showError);
     })();
   </script>
 
-<a class="dpro-chat-b-guide-link" data-dpro-chat-b-guide href="guide-center.html?from=owner" aria-label="操作ガイドを開く">操作ガイド</a>
+
 </body>
 </html>
