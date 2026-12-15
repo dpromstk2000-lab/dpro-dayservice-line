@@ -1650,7 +1650,8 @@ td strong{font-size:14px}
 }
 
 </style>
-<style id="daycare-owner-r1-css">#dcBack[hidden]{display:none!important}.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metric[role=button]{cursor:pointer;display:flex;flex-direction:column;gap:5px;min-height:100px;overflow-wrap:anywhere}.metric[role=button]:focus-visible{outline:3px solid #36a87e}.metric strong{line-height:1.2}.dc-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.dc-calendar.day{grid-template-columns:1fr}.dc-date{display:flex;flex-direction:column;gap:3px;min-height:74px;padding:7px;border:1px solid #d4dfd7;background:white;border-radius:8px;color:#17352c;overflow-wrap:anywhere;cursor:pointer}.dc-date.selected,[data-dc-mode][aria-pressed=true]{background:#e2f3e9;border-color:#278d64}.dc-row{padding:10px;border-bottom:1px solid #dbe5df}.dc-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.dc-tools input{max-width:180px}.dc-guide{display:block;margin-top:10px;color:white;padding:10px;text-decoration:underline}.dc-mobile-guide{display:none}@media(max-width:960px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dc-calendar.week{grid-template-columns:1fr}.dc-date{padding:4px 1px;min-height:58px;font-size:12px}.dc-mobile-guide{display:inline-flex}}@media(min-width:961px){.sidebar{display:flex;flex-direction:column}.side-footer{margin-top:auto}}</style></head>
+<style id="daycare-owner-r1-css">#dcBack[hidden]{display:none!important}.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metric[role=button]{cursor:pointer;display:flex;flex-direction:column;gap:5px;min-height:100px;overflow-wrap:anywhere}.metric[role=button]:focus-visible{outline:3px solid #36a87e}.metric strong{line-height:1.2}.dc-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.dc-calendar.day{grid-template-columns:1fr}.dc-date{display:flex;flex-direction:column;gap:3px;min-height:74px;padding:7px;border:1px solid #d4dfd7;background:white;border-radius:8px;color:#17352c;overflow-wrap:anywhere;cursor:pointer}.dc-date.selected,[data-dc-mode][aria-pressed=true]{background:#e2f3e9;border-color:#278d64}.dc-row{padding:10px;border-bottom:1px solid #dbe5df}.dc-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.dc-tools input{max-width:180px}.dc-guide{display:block;margin-top:10px;color:white;padding:10px;text-decoration:underline}.dc-mobile-guide{display:none}@media(max-width:960px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dc-calendar.week{grid-template-columns:1fr}.dc-date{padding:4px 1px;min-height:58px;font-size:12px}.dc-mobile-guide{display:inline-flex}}@media(min-width:961px){.sidebar{display:flex;flex-direction:column}.side-footer{margin-top:auto}}</style><link rel="stylesheet" href="./daycare-support.css?v=r13c">
+</head>
 
 <body class="dayservice-operation-demo-page">
 <section class="dayservice-operation-demo-banner" aria-label="公開操作デモの案内">
@@ -1768,7 +1769,7 @@ td strong{font-size:14px}
         <button class="btn btn-secondary btn-wide" id="logoutButton" type="button">
           ログアウト
         </button>
-      <a class="dc-guide" href="guide-center.html?from=owner">操作ガイド</a></div>
+      <button type="button" id="r13-support-entry" data-role="owner" data-responsive="yes">操作サポート</button></div>
     </aside>
 
     <main class="main">
@@ -1780,7 +1781,7 @@ td strong{font-size:14px}
           </p>
         </div>
 
-        <div class="topbar-actions"><button class="btn btn-secondary" data-nav="dashboard" id="dcBack" type="button" hidden>ダッシュボードに戻る</button><button class="btn btn-secondary" data-nav="calendar" type="button">利用予定カレンダー</button><a class="btn btn-secondary dc-mobile-guide" href="guide-center.html?from=owner">操作ガイド</a>
+        <div class="topbar-actions"><button class="btn btn-secondary" data-nav="dashboard" id="dcBack" type="button" hidden>ダッシュボードに戻る</button><button class="btn btn-secondary" data-nav="calendar" type="button">利用予定カレンダー</button>
           <button class="btn btn-secondary" id="refreshAllButton" type="button">
             最新情報に更新
           </button>
@@ -4878,5 +4879,6 @@ td strong{font-size:14px}
   </script>
 
 
+<script src="./daycare-support.js?v=r13c"></script>
 </body>
 </html>
