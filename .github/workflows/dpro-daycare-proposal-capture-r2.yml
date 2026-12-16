@@ -1,0 +1,168 @@
+name: DPRO DAYCARE Proposal Capture R2 isolated
+on:
+  push:
+    branches: [proposal-capture-daycare-20261216]
+    paths: ['.github/workflows/dpro-daycare-proposal-capture-r2.yml']
+permissions:
+  contents: read
+concurrency:
+  group: daycare-proposal-capture-r2
+  cancel-in-progress: false
+jobs:
+  capture:
+    if: github.repository == 'dpromstk2000-lab/dpro-dayservice-line' && github.ref == 'refs/heads/proposal-capture-daycare-20261216'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LOCK_SHA: afb418d7f11a0f41117826a1e182159f06bf3bce
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact source and capture-only commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$LOCK_SHA"
+          test "$(git diff --name-only "$LOCK_SHA" HEAD)" = '.github/workflows/dpro-daycare-proposal-capture-r2.yml'
+          mkdir -p "$RUNNER_TEMP/daycare-source" capture-evidence
+          git archive "$LOCK_SHA" owner-demo.html config.js daycare-support.js daycare-support.css guide-center.html demo-guide.html tutorial-daycare.js tutorial-daycare.css | tar -x -C "$RUNNER_TEMP/daycare-source"
+          test "$(git hash-object "$RUNNER_TEMP/daycare-source/owner-demo.html")" = b651b61d1e1343ed0c697b8ede7d2e238bb45760
+          git rev-parse HEAD > capture-evidence/branch-sha.txt
+          printf '%s\n' "$LOCK_SHA" > capture-evidence/source-sha.txt
+          (cd "$RUNNER_TEMP/daycare-source" && sha256sum *) > capture-evidence/source-files-sha256.txt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare permitted browser and fonts (dependency phase only)
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+          python -m playwright --version
+          fc-match 'Noto Sans CJK JP'
+      - name: Capture fixed-source public DEMO locally (no live API)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+          from urllib.parse import urlsplit
+          import datetime, hashlib, json, os, struct, threading, traceback
+          root=Path(os.environ['RUNNER_TEMP'])/'daycare-source'
+          out=Path('capture-evidence')
+          origin='http://127.0.0.1:8765'
+          allowed={'/'+p.name for p in root.iterdir() if p.is_file()}
+          records=[]; blocked=[]; errors=[]; results=[]; requests=[]; server_denied=[]
+          class Handler(SimpleHTTPRequestHandler):
+              def __init__(self,*a,**kw): super().__init__(*a,directory=str(root),**kw)
+              def do_GET(self):
+                  if urlsplit(self.path).path not in allowed:
+                      server_denied.append(['GET',urlsplit(self.path).path]); self.send_error(403); return
+                  super().do_GET()
+              def do_POST(self):
+                  server_denied.append(['POST',urlsplit(self.path).path]); self.send_error(405)
+              def log_message(self,*a): pass
+          server=ThreadingHTTPServer(('127.0.0.1',8765),Handler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          def route(r):
+              q=r.request; u=urlsplit(q.url)
+              entry={'method':q.method,'origin':u.scheme+'://'+u.netloc,'path':u.path}
+              if q.method=='GET' and entry['origin']==origin and u.path in allowed:
+                  requests.append(entry); r.continue_()
+              else:
+                  blocked.append(entry); r.abort()
+          def check(name,fn):
+              try: fn(); results.append({'check':name,'result':'PASS'})
+              except Exception as e: results.append({'check':name,'result':'FAIL','error':str(e)[:600]})
+          def require(ok,msg):
+              if not ok: raise AssertionError(msg)
+          def capture(page,name,role,section,pages,condition):
+              page.locator('#content').wait_for(state='visible')
+              page.evaluate('document.fonts.ready')
+              page.wait_for_timeout(200)
+              require(page.locator('#heading').inner_text().strip()!='','heading empty')
+              path=out/(name+'.png')
+              page.screenshot(path=str(path),full_page=True,animations='disabled')
+              b=path.read_bytes(); w,h=struct.unpack('>II',b[16:24])
+              layout=page.evaluate('({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,bodyHeight:document.body.scrollHeight})')
+              records.append({'image':path.name,'sha256':hashlib.sha256(b).hexdigest(),'width':w,'height':h,'time_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'source':'owner-demo.html','source_sha':os.environ['LOCK_SHA'],'role':role,'view':section,'proposal_pages':pages,'condition':condition,'heading':page.locator('#heading').inner_text(),'viewport':page.viewport_size,'layout':layout})
+          def context(browser,w,h):
+              c=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=1,locale='ja-JP',timezone_id='Asia/Tokyo',service_workers='block',accept_downloads=False)
+              c.route('**/*',route)
+              c.route_web_socket('**/*',lambda ws: (blocked.append({'method':'WEBSOCKET','origin':'blocked','path':'blocked'}),ws.close()))
+              c.on('page',lambda p:p.on('pageerror',lambda e:errors.append(str(e)[:600])))
+              return c
+          def open_view(c,view):
+              p=c.new_page(); p.goto(origin+'/owner-demo.html?view='+view,wait_until='load')
+              p.locator('#code').fill('1234'); p.locator('#code').press('Enter')
+              p.locator('#app').wait_for(state='visible'); p.locator('#heading').wait_for(state='visible')
+              return p
+          def nav(p,v):
+              p.locator('#nav [data-go="'+v+'"]').click()
+              p.locator('#content').wait_for(state='visible')
+          try:
+              with sync_playwright() as pw:
+                  browser=pw.chromium.launch(headless=True,args=['--disable-background-networking','--disable-sync','--no-default-browser-check'])
+                  desktop=context(browser,1440,1000)
+                  p=open_view(desktop,'dashboard')
+                  plan=[('dashboard','owner',[3,7,18]),('calendar','owner',[8]),('today','owner',[12]),('requests','owner',[9]),('tasks','owner',[9]),('users','owner',[10]),('schedule','owner',[8]),('checks','owner',[13]),('settings','owner',[20]),('broadcasts','owner',[14])]
+                  for view,role,pg in plan:
+                      def action(view=view,role=role,pg=pg):
+                          nav(p,view); capture(p,view+'-1440',role,view,pg,'固定元ソース・初期架空データ・公開DEMO')
+                      check('view '+view,action)
+                  def calendar_week():
+                      nav(p,'calendar'); p.locator('#content [data-action="mode"][data-value="week"]').click(); capture(p,'calendar-week-1440','owner','calendar-week',[8],'月→週表示の模擬操作')
+                  check('calendar week',calendar_week)
+                  def broadcast_flow():
+                      nav(p,'broadcasts'); p.locator('#broadcast button').click()
+                      require(p.locator('#content [data-action="send"]').count()==3,'preview should have 3 fictional targets')
+                      capture(p,'broadcast-preview-1440','owner','broadcast-preview',[14],'対象・第1順位確認、実送信なし')
+                      while p.locator('#content [data-action="send"]').count(): p.locator('#content [data-action="send"]').first.click()
+                      require(p.locator('#content [data-action="ack"]').count()==3,'3 simulated sends expected')
+                      p.locator('#content [data-action="ack"]').first.click()
+                      p.locator('#content [data-action="resend"]').first.click()
+                      require('再送 1回' in p.locator('#content').inner_text(),'resend count not shown')
+                      p.locator('#content [data-action="escalate"]').first.click()
+                      require('第2順位' in p.locator('#content').inner_text(),'priority 2 not shown')
+                      require('1/3 確認済み' in p.locator('#content').inner_text(),'ack count not shown')
+                      capture(p,'broadcast-history-1440','owner','broadcast-history',[15,16,17,19],'架空送信3件・確認1件・再送1件・次順位1件。手動模擬、実送信なし')
+                      nav(p,'member'); capture(p,'member-ack-1440','member','member-ack',[15],'同一タブ内の架空状態連動・本人認証なし')
+                  check('broadcast preview, simulated send/ack/resend/escalate',broadcast_flow)
+                  def support():
+                      nav(p,'dashboard'); p.locator('#r13-support-entry').click(); p.locator('#r13-support-dialog').wait_for(state='visible')
+                      require(p.locator('#r13-support-dialog .r13-card').count()==3,'three cards expected')
+                      capture(p,'support-1440','owner','support',[21],'R13C操作サポートの3カード')
+                      p.locator('#r13-close').click()
+                  check('support popup',support)
+                  desktop.close()
+                  for view,role,w,h,pg in [('staff','staff',768,1024,[11,12,13]),('family','family',390,844,[4,5]),('member','member',390,844,[6,15]),('dashboard','owner',390,844,[7,22])]:
+                      def device(view=view,role=role,w=w,h=h,pg=pg):
+                          c=context(browser,w,h)
+                          try:
+                              q=open_view(c,view);capture(q,view+'-'+str(w),role,view,pg,'同じ固定元ソース、役割別架空DEMO、実認証なし')
+                          finally: c.close()
+                      check('device '+view,device)
+                  browser.close()
+          except Exception as e:
+              results.append({'check':'runner/browser initialization','result':'FAIL','error':str(e)[:600]})
+          finally:
+              server.shutdown()
+              payload={'source_sha':os.environ['LOCK_SHA'],'branch_sha':os.environ['GITHUB_SHA'],'ref':os.environ['GITHUB_REF'],'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'job':os.environ['GITHUB_JOB'],'results':results,'images':records,'blocked_requests':blocked,'allowed_local_get':requests,'server_denied':server_denied,'page_errors':errors,'source_modified':False,'actual_line_or_api_used':False,'notes':['Only original owner-demo.html and local static GET; all other browser requests blocked.','Production owner.html, real authentication, LINE, latest-three/expand production-only UI not executed.','Artifact ID and archive SHA256 to be verified by CENTRAL preparer after download.']}
+              (out/'capture-results.json').write_text(json.dumps(payload,ensure_ascii=False,indent=2))
+              print('CAPTURE_SUMMARY',len(records),'images',len(results),'checks',len(errors),'page errors',len(blocked),'blocked requests')
+          if errors or server_denied or not records or any(r['result']!='PASS' for r in results): raise SystemExit(1)
+          PY
+      - name: Upload capture evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daycare-proposal-capture-r2-evidence
+          path: capture-evidence/
+          if-no-files-found: error
+          retention-days: 14
